@@ -43,8 +43,9 @@ def test_public_submodules_import_clean():
 def test_version_matches_pyproject():
     import metalsinglecell
     import tomllib
-    from metalsinglecell import config
-    with open(config.REPO_ROOT / "pyproject.toml", "rb") as f:
+    from pathlib import Path
+    # The checkout this test file lives in, whether the package is installed editable or not.
+    with open(Path(__file__).resolve().parents[1] / "pyproject.toml", "rb") as f:
         pyproject_version = tomllib.load(f)["project"]["version"]
     assert metalsinglecell.__version__ == pyproject_version
 

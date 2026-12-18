@@ -4,7 +4,8 @@ All filesystem paths resolve through here, honoring the ``DATA_ROOT`` environmen
 variable so the same code runs on any machine. Never hardcode paths in the
 library or notebooks — import from this module instead.
 
-Layout (relative to the repo root, or to ``DATA_ROOT`` if set)::
+Layout (relative to the repo root, or to ``DATA_ROOT`` if set; installed from PyPI rather
+than a source checkout, the repo root is the working directory at import)::
 
     data/raw/         immutable inputs (downloaded datasets)
     data/processed/   derived shared objects (h5ads) — regenerable, gitignored
@@ -17,8 +18,19 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-# Repo root = two levels up from this file (src/metalsinglecell/config.py).
-REPO_ROOT = Path(__file__).resolve().parents[2]
+def _find_repo_root(config_file: Path, cwd: Path | None = None) -> Path:
+    """The source checkout holding ``src/metalsinglecell/config.py``, else the working directory.
+
+    Installed from PyPI, two levels up is ``lib/pythonX.Y`` inside the environment, so data/
+    and results/ fall back to the working directory instead (as scanpy's ``./data`` does).
+    """
+    root = config_file.resolve().parents[2]
+    if (root / "pyproject.toml").is_file():
+        return root
+    return cwd if cwd is not None else Path.cwd()
+
+
+REPO_ROOT = _find_repo_root(Path(__file__))
 
 # DATA_ROOT lets you point data/ at an external mount; defaults to the repo.
 DATA_ROOT = Path(os.environ.get("DATA_ROOT", REPO_ROOT)).resolve()

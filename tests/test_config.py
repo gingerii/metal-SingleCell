@@ -9,6 +9,26 @@ def test_repo_root_is_package_parent():
     assert (config.REPO_ROOT / "src" / "metalsinglecell" / "config.py").exists()
 
 
+def test_repo_root_found_in_source_checkout(tmp_path):
+    """In a source checkout, the root is the folder holding pyproject.toml above src/."""
+    from metalsinglecell import config
+    repo = tmp_path / "repo"
+    pkg = repo / "src" / "metalsinglecell"
+    pkg.mkdir(parents=True)
+    (repo / "pyproject.toml").touch()
+    assert config._find_repo_root(pkg / "config.py", cwd=tmp_path / "elsewhere") == repo
+
+
+def test_repo_root_falls_back_to_cwd_when_installed(tmp_path):
+    """Installed from PyPI there is no checkout around the package: data/ and results/ go
+    under the working directory (as scanpy's ./data does), never inside site-packages."""
+    from metalsinglecell import config
+    pkg = tmp_path / "venv" / "lib" / "python3.12" / "site-packages" / "metalsinglecell"
+    pkg.mkdir(parents=True)
+    cwd = tmp_path / "work"
+    assert config._find_repo_root(pkg / "config.py", cwd=cwd) == cwd
+
+
 def test_data_root_defaults_under_repo():
     from metalsinglecell import config
     assert config.DATA_DIR == config.DATA_ROOT / "data"
